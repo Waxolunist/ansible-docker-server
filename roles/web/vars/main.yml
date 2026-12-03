@@ -259,7 +259,7 @@
       SohInfoJob: 30m
       CloudPowerJob: 30m
       TydomJob: 30m
-      MieleJob: 30m
+      MieleJob: 2h
       SocRefreshJob: 1h
       NetzNiederoesterreichJob: 3h
       NetzBurgenlandJob: 3h
@@ -285,7 +285,7 @@
         dashboard: chw95zv
       - table: data_appliance
         column: time
-        stale_after: 30m
+        stale_after: 2h
         dashboard: vacuum-control
       - table: data_smartmeter_energy
         column: time
