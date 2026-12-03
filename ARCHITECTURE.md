@@ -184,7 +184,7 @@ All 25 services are defined in the [`docker-compose_yml.j2`](roles/web/templates
 | 8 | `authelia` | `authelia/authelia:4.39.28` | Authentication / SSO | — | `proxy`, `prometheus` | `auth.v-collaborate.com` |
 | 9 | `grafana-pg` | `postgres:18.7-alpine` | Grafana PostgreSQL database | — | `grafana` | — |
 | 10 | `grafana` | `grafana/grafana:13.2.7` | Dashboarding and visualization | — | `grafana_ui`, `grafana`, `prometheus` | `graph.v-collaborate.com` |
-| 11 | `minecraft` | `itzg/minecraft-server:2026.11.1` | Minecraft game server | `25565` | — | — |
+| 11 | `minecraft` | `itzg/minecraft-server:2026.11.1` | Minecraft game server, whitelist enforced | — | `minecraft` | — |
 | 12 | `timescaledb` | `timescale/timescaledb-ha:pg16.16-ts2.32.1` | Time-series database | `10.8.0.1:5432` (WireGuard only) | `grafana` | — |
 | 13 | `loki` | `grafana/loki:3.7.11` | Log aggregation and storage; receives the Pi's logs on `10.8.0.1:3100` | — | `grafana`, `prometheus` | `10.8.0.1:3100` (WireGuard only) |
 | 14 | `alloy` | `grafana/alloy:v1.22.0` | Log shipper: every container's output (via socket-proxy) and the systemd journal | — | `grafana`, `socket_proxy` | — |
@@ -198,6 +198,8 @@ All 25 services are defined in the [`docker-compose_yml.j2`](roles/web/templates
 | 22 | `otterwiki` | `redimp/otterwiki:2.27.0` | Collaborative wiki, pages stored in git | — | `wiki` | `wiki.v-collaborate.com` |
 | 23 | `alertmanager` | `prom/alertmanager:v0.35.1` | Groups, routes and silences the Prometheus alerts | `10.8.0.1:9093` (WireGuard only) | `monitoring_ui`, `prometheus` | `alerts.v-collaborate.com` |
 | 24 | `matrix-receiver` | `metio/matrix-alertmanager-receiver:2026.9.23` | Posts the alerts to the Matrix rooms on Conduit | `10.8.0.1:12345` (WireGuard only) | `proxy`, `prometheus` | — |
+| 25 | `mc-router` | `itzg/mc-router:1.57.2` | Forwards Minecraft connections for `minecraft.sterzl.info` only | `25565` | `minecraft`, `prometheus` | `minecraft.sterzl.info` (Minecraft protocol) |
+| 26 | `mc-monitor` | `itzg/mc-monitor:1.21.1` | Pings the Minecraft server for Prometheus | — | `minecraft`, `prometheus` | — |
 | 25 | `sql-exporter` | `burningalchemist/sql_exporter:0.24.14` | Age of the newest row of the `data_*` tables as metrics | — | `grafana`, `prometheus` | — |
 | 26 | `setup-model` | `nginxinc/nginx-unprivileged:1.31.7-alpine` | Static page: the public 3D model of the home setup, no login | — | `setup_model_ui` | `setup.v-collaborate.com` |
 | 27 | `setup-model-private` | `nginxinc/nginx-unprivileged:1.31.7-alpine` | Static page: the private 3D model of the home setup, behind Authelia | — | `setup_model_ui` | `setup.v-collaborate.com/private/` |
@@ -313,7 +315,8 @@ graph TB
     end
 
     INTERNET((Internet)) -->|80, 443| RP
-    INTERNET -->|25565| MC[minecraft]
+    INTERNET -->|25565| MCR[mc-router]
+    MCR -->|minecraft.sterzl.info| MC[minecraft]
     INTERNET -->|3478, 5349, 49152-49200| CT[coturn]
     INTERNET -->|51820/udp| WG0[wg0]
     WG0 -->|10.8.0.1:5432| TS
@@ -329,7 +332,8 @@ graph TB
 | `setup_model_ui` | `web_setup_model_ui` | Traefik to the setup model's nginx | reverse-proxy, setup-model |
 | `task_manager_ui` | `web_task_manager_ui` | Traefik to the task manager's nginx | reverse-proxy, task-manager |
 | `picoclaw_ui` | `web_picoclaw_ui` | Traefik to PicoClaw, which reaches only the internet (Matrix through its public name) | reverse-proxy, picoclaw |
-| `prometheus` | auto-generated | Metrics collection and alerting | prometheus, node-exporter, cadvisor, postgres-exporter, sql-exporter, alertmanager, matrix-receiver, grafana (datasources), authelia (scraped on 9959) |
+| `prometheus` | auto-generated | Metrics collection and alerting | prometheus, node-exporter, cadvisor, postgres-exporter, sql-exporter, alertmanager, matrix-receiver, grafana (datasources), authelia (scraped on 9959), mc-router, mc-monitor |
+| `minecraft` | auto-generated | The Minecraft server and the two containers in front of it; not routed by Traefik | minecraft, mc-router, mc-monitor |
 | `grafana` | auto-generated | Database access for Grafana stack + log pipeline | grafana-pg, grafana, timescaledb, loki, alloy, postgres-exporter, sql-exporter |
 | `socket_proxy` | auto-generated (internal) | Restricted Docker API access | socket-proxy, reverse-proxy, alloy |
 | `photoprism` | auto-generated | PhotoPrism database access | photoprism-mariadb, photoprism |
@@ -337,13 +341,13 @@ graph TB
 
 ### Directly Exposed Ports
 
-Traefik, Minecraft, TimescaleDB, Alertmanager, the Matrix receiver and coturn bind ports to the host. Which of them the internet can reach is set in the provider's firewall, see [FIREWALL.md](FIREWALL.md):
+Traefik, mc-router, TimescaleDB, Alertmanager, the Matrix receiver and coturn bind ports to the host. Which of them the internet can reach is set in the provider's firewall, see [FIREWALL.md](FIREWALL.md):
 
 | Port | Service | Protocol |
 |---|---|---|
 | `80` | reverse-proxy | HTTP — redirects to HTTPS |
 | `443` | reverse-proxy | HTTPS — all web traffic, plus SSH wrapped in TLS for `ssh.v-collaborate.com` |
-| `25565` | minecraft | Minecraft server protocol |
+| `25565` | mc-router | Minecraft protocol; forwarded to `minecraft` only when the client asks for `minecraft.sterzl.info` |
 | `10.8.0.1:5432` | timescaledb | PostgreSQL wire protocol, on the WireGuard address only. Docker starts after `wg-quick@wg0` (drop-in in `docker.service.d`) so the address exists. `pg_hba.conf` allows password logins from `samenet` (the Docker networks) and `10.8.0.0/24` only (`tasks/timescale.yml`). A laptop uses `ssh -N -L 5432:10.8.0.1:5432 v-collaborate.com` |
 | `10.8.0.1:9093` | alertmanager | Alertmanager API and UI, on the WireGuard address only, without authentication. The Pi's watchdog reads `/api/v2/alerts?filter=alertname="Watchdog"` |
 | `10.8.0.1:12345` | matrix-receiver | The bridge's `/metrics` (the Pi's watchdog checks it answers) and `/alerts/<area>`, which needs basic auth |
@@ -598,6 +602,8 @@ graph LR
 | `node-metrics` | `node-exporter:9100` (`instance="VPS"`), `10.8.0.2:9100` (`instance="Pi"`, over WireGuard) | Host CPU, memory, disk, network; the host `/` is mounted read-only at `/host` (`--path.rootfs`), so `node_filesystem_*` shows the real filesystems (`/backup` is a directory on `/`); `FilesystemUsageHigh` ignores the container bind mounts under `/etc` |
 | `cadvisor` | `cadvisor:8080` (`instance="VPS"`), `10.8.0.2:8081` (`instance="Pi"`, over WireGuard) | Container resource metrics |
 | `postgres_exporter` | `postgres-exporter:9187` | TimescaleDB connection metrics via `pg_stat_activity` |
+| `mc_router` | `mc-router:8080` | Minecraft connections: `mc_router_frontend_connections`, `mc_router_errors{type="missing_backend"}` (connections for an unknown host name or a bare IP), player logins |
+| `mc_monitor` | `mc-monitor:8080` | Minecraft status ping: `minecraft_status_healthy`, players online, response time |
 | `coturn` | `docker.host:9641` | TURN server metrics. coturn sends no `Content-Type`, so the job sets `fallback_scrape_protocol: PrometheusText0.0.4`; without it Prometheus 3 rejects every scrape |
 | `alertmanager` | `alertmanager:9093` | Alertmanager's own metrics, including failed notifications |
 | `matrix_receiver` | `matrix-receiver:12345` | The bridge's counters of sent and failed Matrix messages |
@@ -620,7 +626,7 @@ All alert rules are Prometheus rules in [`alerts_yml.j2`](roles/web/templates/pr
 - **Template delimiters**: `alerts_yml.j2` and `matrix_receiver/config_yml.j2` are full of Prometheus and Go templates (`{{ $labels.name }}`), so their tasks set the Jinja variable delimiters to `[[ ]]`. Jinja blocks (`{% %}`) are unchanged.
 - **Settings**: `alerting` in [`roles/web/vars/main.yml`](roles/web/vars/main.yml): the areas, the repeat interval per severity, the Grafana and runbook base URLs, the collector target, the grid import limit (8000 W), the memory threshold, the staleness limit of each collector job, and the tables `DataStale` watches with their limits and dashboards.
 - **Labels and annotations**: every rule has `severity` (`critical`, `warning`, `info`) and `area` (`infra`, `data`, `energy`, `car`, `security`), and the annotations `summary`, `description`, `dashboard` (a Grafana URL) and `runbook` (a section in the docs repository's `how-to/`, on GitHub).
-- **Rules**: `Watchdog` (always firing), `TargetDown_<job>` (`up == 0` for 5 minutes, one rule per job in `alerting.scrape_jobs`, the collector excluded), `AlertDeliveryFailing`, `TlsCertificateExpiringSoon`, `ContainerRestartingFrequently`, `ContainerUnhealthy` (a failing Docker healthcheck for 10 minutes), `ContainerStopped` (a VPS container gone for 15 minutes, only while cAdvisor is up), `FilesystemUsageHigh`, `MemoryLow` (less than 10 % of the memory available for 5 minutes; replaces the Grafana UI rule "Memory alert"), `SwapUsageHigh` (more than 2 GiB of swap in use for 10 minutes), `OomKill`, `BackupStale`, `BackupMetricMissing`; on the collector `PiUnreachable` (`up{job="collector"} == 0` for 5 minutes, critical), `CollectorJobFailing_<job>` (more than 3 errors of a job in an hour), `CollectorJobStale_<job>` (a job has not succeeded within its limit, also when it has not succeeded since the collector started; `LivePowerJob` is left out because it swallows its errors), `PsaLoginLost` (not logged in for 15 minutes while the controller answers, critical), `PsaControllerUnreachable`, `GridImportHigh`, `GridReadingStale` (the live grid reading is NaN for 10 minutes) and `CarStarted` (`info`; replaces the Grafana UI rule "e208 Startup"); on the database `DataStale_<table>`. Each metric an alert depends on has a `MetricMissing_<metric>` companion (`absent()` with the scrape job as label; `DataTableMetricMissing_<table>` for the table timestamps), so a missing metric never looks like a healthy value. Rules generated per job, table or metric carry that name in the alertname, because the Matrix client lists alerts by alertname only.
+- **Rules**: `Watchdog` (always firing), `TargetDown_<job>` (`up == 0` for 5 minutes, one rule per job in `alerting.scrape_jobs`, the collector excluded), `AlertDeliveryFailing`, `TlsCertificateExpiringSoon`, `ContainerRestartingFrequently`, `ContainerUnhealthy` (a failing Docker healthcheck for 10 minutes), `ContainerStopped` (a VPS container gone for 15 minutes, only while cAdvisor is up), `MinecraftUnreachable` (no status reply for 10 minutes), `FilesystemUsageHigh`, `MemoryLow` (less than 10 % of the memory available for 5 minutes; replaces the Grafana UI rule "Memory alert"), `SwapUsageHigh` (more than 2 GiB of swap in use for 10 minutes), `OomKill`, `BackupStale`, `BackupMetricMissing`; on the collector `PiUnreachable` (`up{job="collector"} == 0` for 5 minutes, critical), `CollectorJobFailing_<job>` (more than 3 errors of a job in an hour), `CollectorJobStale_<job>` (a job has not succeeded within its limit, also when it has not succeeded since the collector started; `LivePowerJob` is left out because it swallows its errors), `PsaLoginLost` (not logged in for 15 minutes while the controller answers, critical), `PsaControllerUnreachable`, `GridImportHigh`, `GridReadingStale` (the live grid reading is NaN for 10 minutes) and `CarStarted` (`info`; replaces the Grafana UI rule "e208 Startup"); on the database `DataStale_<table>`. Each metric an alert depends on has a `MetricMissing_<metric>` companion (`absent()` with the scrape job as label; `DataTableMetricMissing_<table>` for the table timestamps), so a missing metric never looks like a healthy value. Rules generated per job, table or metric carry that name in the alertname, because the Matrix client lists alerts by alertname only.
 - **Routing** ([`alertmanager_yml.j2`](roles/web/templates/alertmanager/alertmanager_yml.j2)): one group per alert (`group_by: ["..."]`), because the bridge posts every alert as its own message anyway and a larger group would re-post all its alerts on each change; one child route and one receiver per area, each a webhook to `http://matrix-receiver:12345/alerts/<area>` with `send_resolved`. Repeats: critical every hour, warning every 12 hours, info once (8760 h). `Watchdog` goes to the receiver `null`, so it is never sent. Alerts without an `area` go to `infra`.
 - **Inhibition**: `PiUnreachable` holds back every `data` and `car` alert. `TargetDown_<job>` and `PiUnreachable` hold back the other alerts with the same `job`, which includes the `MetricMissing` companions. `PsaControllerUnreachable` holds back `PsaLoginLost`.
 - **Bridge** ([`config_yml.j2`](roles/web/templates/matrix_receiver/config_yml.j2)): maps each area to a room ID from the vault (`vault_matrix_room_<area>`) and logs in as `vault_matrix_alerts_user` with `vault_matrix_alerts_token`. Alertmanager authenticates with basic auth (user `alertmanager`, `vault_matrix_alerts_receiver_password`, read from the Docker secret `matrix_receiver_password` through `password_file`). The firing message shows status and severity, summary, description, since when, the container (`name`) or host (`instance`), and links to the dashboard, the runbook and a prefilled silence. Critical messages start with `@room` and a mention of each user in `vault_matrix_alerts_mention_users`. The resolved message repeats the summary and says how long the alert fired. `CarStarted` reads "🚗 Car has started" and, resolved, "🅿️ Car has stopped" with the time and how long the drive took. The bridge sends one message per alert, also within a group. Its image is distroless, so it has no healthcheck; Prometheus scrapes its `/metrics` (`TargetDown`), and the Pi's watchdog checks it. It exits when it cannot reach Conduit at startup and is restarted by Docker.
@@ -640,6 +646,19 @@ All alert rules are Prometheus rules in [`alerts_yml.j2`](roles/web/templates/pr
 ### Node Exporter
 
 Node Exporter v1.13.1 runs on the `prometheus` network, exposing host-level metrics on port 9100. It has no Traefik labels and is not accessible externally.
+
+### Minecraft
+
+Minecraft's Java protocol is not TLS, so Traefik cannot route it by host name. [mc-router](https://github.com/itzg/mc-router) takes its place on port 25565:
+
+- **Routing**: it reads the host name the client puts in its handshake and forwards only `minecraft.sterzl.info` (`minecraft.domain`) to `minecraft:25565`. A client that connects to the bare IP or another name, which is what port scanners do, is dropped and counted in `mc_router_errors{type="missing_backend"}`. The server itself publishes no port and is only on the `minecraft` network
+- **Rate limit**: mc-router's default of one new connection per second
+- **Players**: `online-mode=true` (Mojang accounts only), and the whitelist is enforced (`ENABLE_WHITELIST`, `ENFORCE_WHITELIST`). The list lives in `data/minecraft/whitelist.json` and is edited in the game or with `docker exec minecraft rcon-cli whitelist add <name>`. It is not set through `WHITELIST`, because the image resolves those names on the web at every start and does not start when a lookup fails. Operators (`ops.json`) can join without being on the list
+- **Client addresses**: the server sees every player as coming from mc-router; mc-router logs the real address with each login (`RECORD_LOGINS`). Sending it on with PROXY protocol would need Paper or Velocity, vanilla can't read it
+- **RCON**: enabled by the image on 25575 inside the container only, used by the backup script
+- **Monitoring**: Prometheus scrapes mc-router (`mc_router`) and mc-monitor (`mc_monitor`), which sends a status ping to the server on every scrape. `TargetDown_mc_router`, `TargetDown_mc_monitor` and `MinecraftUnreachable` cover them; neither image has a shell, so there are no Docker healthchecks on the two
+- **Backup**: `backup_databases.sh` archives `world` and the player and server files every night, with autosave off while it runs (`save-off`, `save-all flush`, `save-on` over RCON). Seven archives are kept (`/backup/minecraft_world_*.tar.gz`)
+- **Port**: the provider firewall still decides whether 25565 is reachable, see [FIREWALL.md](FIREWALL.md)
 
 ### Loki & Alloy
 
@@ -891,7 +910,7 @@ Vault-encrypted variables used across the project include:
 - Services are segmented into Docker networks, limiting inter-service communication
 - Header logins are trusted from Traefik only: Grafana's `auth.proxy` whitelist is Traefik's fixed address on `web_grafana_ui`, so a forged `Remote-User` from any other container gets `401 auth-proxy.invalid-ip`
 - Services without a login of their own (Grafana, Otterwiki, code-server, PicoClaw, Prometheus, Alertmanager, cAdvisor) and the registry are not on `web_proxy`. Each reaches Traefik through a network shared with Traefik alone; the monitoring UIs and the registry share one, as Prometheus scrapes them anyway. Only services with their own login or nothing to protect stay on `web_proxy`, so a compromised PhotoPrism, Conduit or PicoClaw can't reach them directly. Such services set `traefik.docker.network`, because Traefik's default network is `web_proxy`
-- Only Traefik, Minecraft, TimescaleDB (on the WireGuard address only) and coturn expose ports to the host; the provider firewall is described in [FIREWALL.md](FIREWALL.md)
+- Only Traefik, mc-router, TimescaleDB (on the WireGuard address only) and coturn expose ports to the host; the provider firewall is described in [FIREWALL.md](FIREWALL.md)
 - Backend databases (`grafana-pg`, `photoprism-mariadb`) are not accessible from the `proxy` network
 - Node Exporter has Traefik disabled (`traefik.enable=false`) and is only reachable within the `prometheus` network
 - Otterwiki is only on the `wiki` network, shared with Traefik alone, so no other container can send it forged `Remote-*` headers. Because compose runs with `recreate: never`, `tasks/main.yml` attaches the running Traefik to `web_wiki` with `docker network connect`
@@ -910,7 +929,7 @@ Vault-encrypted variables used across the project include:
 - All containers use `restart: on-failure` or `restart: unless-stopped` policies
 - PhotoPrism containers run with `seccomp:unconfined` and `apparmor:unconfined` as required by the application
 - code-server runs with [`seccomp_json.j2`](roles/web/templates/code-server/seccomp_json.j2): Docker 29.9's default profile (moby `profiles/seccomp/default.json`) with one rule changed, so `clone`, `unshare` and `setns` are allowed without `CAP_SYS_ADMIN`. Chromium and Electron tools (React Native DevTools) sandbox themselves in user namespaces, which the default profile blocks; their SUID sandbox can't stand in, because the daemon sets `no-new-privileges`. Everything else is as restrictive as the default
-- Minecraft server has memory limits enforced (`mem_limit: 2048M`, `MAX_MEMORY=2G`)
+- Minecraft server has memory limits enforced (`mem_limit: 2048M`, `MAX_MEMORY=2G`), publishes no port and is reached through mc-router only
 - PhotoPrism runs as user `1000:1000` rather than root
 
 ---

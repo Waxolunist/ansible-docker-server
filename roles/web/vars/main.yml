@@ -49,6 +49,7 @@
     user_group: GRAFANA_USER
   minecraft:
     port: 25565
+    domain: "minecraft.sterzl.info"
   cadvisor:
     domain: "cadvisor.{{ topleveldomain }}"
   photoprism:
@@ -187,6 +188,8 @@
     - rendezvous
     - setup-model-private
     - minecraft
+    - mc-router
+    - mc-monitor
     - photoprism
 
   restart_container: no
@@ -231,6 +234,8 @@
       - roborock
       - alloy
       - loki
+      - mc_router
+      - mc_monitor
     memory_available_min_ratio: 0.1
     swap_used_max_bytes: 2147483648
     swap_used_max_ratio: 0.6

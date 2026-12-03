@@ -214,6 +214,25 @@ tests:
         alertname: ContainerUnhealthy
         exp_alerts: []
 
+  - name: MinecraftUnreachable fires after 10 minutes without a status reply
+    interval: 1m
+    input_series:
+      - series: 'minecraft_status_healthy{job="mc_monitor",instance="mc-monitor:8080",server_edition="java",server_host="minecraft",server_port="25565",server_version=""}'
+        values: '1x5 0x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: MinecraftUnreachable
+        exp_alerts: []
+      - eval_time: 18m
+        alertname: MinecraftUnreachable
+        exp_alerts:
+          - exp_labels: {severity: warning, area: infra, job: mc_monitor, instance: "mc-monitor:8080", server_edition: java, server_host: minecraft, server_port: "25565"}
+            exp_annotations:
+              summary: "Minecraft server does not answer a status ping"
+              description: "mc-monitor has not reached minecraft:25565 for 10 minutes, so mc-router has nothing to forward players to."
+              dashboard: "https://graph.v-collaborate.com/d/container-status-page?var-container=minecraft"
+              runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#minecraftunreachable"
+
   - name: Container resources come down to one series per container across a recreation
     interval: 1m
     input_series:

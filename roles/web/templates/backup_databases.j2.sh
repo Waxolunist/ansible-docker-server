@@ -71,6 +71,16 @@ docker compose exec -T authelia cat /users/users_database.yml > "${AUTHELIA_USER
 DUMP_STATUS=$?
 check_backup "Authelia users" "${AUTHELIA_USERS_BACKUP}" "${DUMP_STATUS}" test -s
 
+# Backup the Minecraft world, with autosave off so no chunk is written mid-archive.
+echo "Backing up Minecraft world..."
+MINECRAFT_BACKUP="/backup/minecraft_world_${TIMESTAMP}.tar.gz"
+timeout 60 docker compose exec -T minecraft rcon-cli save-off > /dev/null \
+    && timeout 300 docker compose exec -T minecraft rcon-cli save-all flush > /dev/null \
+    && timeout 900 docker compose exec -T minecraft tar -C /data -czf - world server.properties whitelist.json ops.json banned-players.json banned-ips.json > "${MINECRAFT_BACKUP}"
+DUMP_STATUS=$?
+timeout 60 docker compose exec -T minecraft rcon-cli save-on > /dev/null
+check_backup "Minecraft" "${MINECRAFT_BACKUP}" "${DUMP_STATUS}" tar tzf
+
 echo "Database backups completed at $(date)"
 
 # Clean up old backups (keep last 20 per database)
@@ -80,6 +90,7 @@ ls -t /backup/dump_timescale_*.sql.gz 2>/dev/null | tail -n +21 | xargs -r rm -f
 ls -t /backup/dump_photoprism_*.sql.gz 2>/dev/null | tail -n +21 | xargs -r rm -f
 ls -t /backup/dump_otterwiki_*.tar.gz 2>/dev/null | tail -n +21 | xargs -r rm -f
 ls -t /backup/authelia_users_*.yml 2>/dev/null | tail -n +21 | xargs -r rm -f
+ls -t /backup/minecraft_world_*.tar.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
 
 echo "Backup cleanup completed"
 

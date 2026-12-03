@@ -504,6 +504,49 @@ services:
       start_period: 120s
     restart: unless-stopped
 
+  mc-router:
+    image: itzg/mc-router:1.57.2
+    container_name: web_mc-router
+    mem_limit: 64M
+    cpus: 0.25
+    read_only: true
+    ports:
+      - {{ minecraft.port }}:25565
+    expose:
+      - 8080
+    environment:
+      - MAPPING={{ minecraft.domain }}=minecraft:25565
+      - API_BINDING=:8080
+      - METRICS_BACKEND=prometheus
+      - RECORD_LOGINS=true
+    networks:
+      - minecraft
+      - prometheus
+    depends_on:
+      - minecraft
+    labels:
+      - traefik.enable=false
+    restart: unless-stopped
+
+  mc-monitor:
+    image: itzg/mc-monitor:1.21.1
+    container_name: web_mc-monitor
+    mem_limit: 32M
+    cpus: 0.1
+    read_only: true
+    command: export-for-prometheus
+    expose:
+      - 8080
+    environment:
+      - EXPORT_SERVERS=minecraft:25565
+      - TIMEOUT=5s
+    networks:
+      - minecraft
+      - prometheus
+    labels:
+      - traefik.enable=false
+    restart: unless-stopped
+
   minecraft:
     image: itzg/minecraft-server:2026.11.1
     container_name: minecraft
@@ -513,15 +556,18 @@ services:
       - ENABLE_ROLLING_LOGS=true
       - INIT_MEMORY=1G
       - MAX_MEMORY=2G
+      - ENABLE_WHITELIST=TRUE
+      - ENFORCE_WHITELIST=TRUE
     mem_limit: "2048M"
-    ports:
-      - {{ minecraft.port }}:{{ minecraft.port }}
     expose:
-      - {{ minecraft.port }}
+      - 25565
     volumes:
       - "{{ docker.paths.data }}minecraft:/data"
+    networks:
+      - minecraft
     labels:
       - autoheal=true
+      - traefik.enable=false
     healthcheck:
       test: mc-health
       start_period: 1m
@@ -1270,6 +1316,7 @@ networks:
     name: web_task_manager_ui
   picoclaw_ui:
     name: web_picoclaw_ui
+  minecraft:
 
 secrets:
   timescale_superuser_password:

@@ -100,6 +100,14 @@ scrape_configs:
     static_configs:
       - targets: ['postgres-exporter:9187']
 
+  - job_name: 'mc_router'
+    static_configs:
+      - targets: ['mc-router:8080']
+
+  - job_name: 'mc_monitor'
+    static_configs:
+      - targets: ['mc-monitor:8080']
+
   # coturn is host-networked, so it is reached through the host address
   # rather than by container name.
   - job_name: 'coturn'
