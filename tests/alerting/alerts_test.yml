@@ -996,7 +996,7 @@ tests:
           - exp_labels: {severity: warning, area: security, instance: Pi, router: goe-secure@file}
             exp_annotations:
               summary: "Many failed basic-auth logins on goe-secure@file"
-              description: "45 requests were refused with 401 in 15 minutes on the Pi's router goe-secure@file. These routes have no rate limit, so someone may be guessing the password."
+              description: "45 requests were refused with 401 in 15 minutes on the Pi's router goe-secure@file. fail2ban bans an address after 10 refusals or its first scanner-path request, but a burst within a second is served before the ban. Usually a scanner that is banned already; check fail2ban.log."
               dashboard: "https://graph.v-collaborate.com/d/traefik?var-instance=Pi"
               runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#basicauthguessing"
       - eval_time: 20m
