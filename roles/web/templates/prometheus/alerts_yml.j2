@@ -96,6 +96,18 @@ groups:
           dashboard: "[[ status_page ]]?var-container={{ $labels.name }}"
           runbook: "[[ respond ]]containerstopped"
 
+      - alert: MinecraftUnreachable
+        expr: minecraft_status_healthy{job="mc_monitor"} == 0
+        for: 10m
+        labels:
+          severity: warning
+          area: infra
+        annotations:
+          summary: "Minecraft server does not answer a status ping"
+          description: "mc-monitor has not reached {{ $labels.server_host }}:{{ $labels.server_port }} for 10 minutes, so mc-router has nothing to forward players to."
+          dashboard: "[[ status_page ]]?var-container=minecraft"
+          runbook: "[[ respond ]]minecraftunreachable"
+
       - alert: FilesystemUsageHigh
         expr: 100 - (node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|devtmpfs|squashfs",mountpoint!~"/etc/.+"} / node_filesystem_size_bytes{fstype!~"tmpfs|ramfs|overlay|devtmpfs|squashfs",mountpoint!~"/etc/.+"} * 100) > 85
         for: 15m

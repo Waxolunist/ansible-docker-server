@@ -14,7 +14,7 @@ intended state of that policy; keep both in step.
 | 5349 | TCP + UDP | coturn | anywhere | TURN over TLS/DTLS |
 | 49152–49200 | UDP | coturn | anywhere | TURN relay range |
 | 51820 | UDP | WireGuard (`wg0`) | anywhere | Silent without a valid key; the Pi's tunnel to TimescaleDB (`wireguard.yml`) |
-| 25565 | TCP | Minecraft | closed | Open it only while the server is in use |
+| 25565 | TCP | mc-router (Minecraft) | closed | Open it only while the server is in use. mc-router forwards only `minecraft.sterzl.info`, the whitelist is enforced |
 
 Not allowed from the internet, although something listens on all interfaces:
 
