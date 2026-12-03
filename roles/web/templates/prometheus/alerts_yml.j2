@@ -639,7 +639,7 @@ groups:
           area: security
         annotations:
           summary: "Many failed basic-auth logins on {{ $labels.router }}"
-          description: "{{ $value | printf \"%.0f\" }} requests were refused with 401 in 15 minutes on the Pi's router {{ $labels.router }}. These routes have no rate limit, so someone may be guessing the password."
+          description: "{{ $value | printf \"%.0f\" }} requests were refused with 401 in 15 minutes on the Pi's router {{ $labels.router }}. fail2ban bans an address after 10 refusals or its first scanner-path request, but a burst within a second is served before the ban. Usually a scanner that is banned already; check fail2ban.log."
           dashboard: "[[ dash ]]traefik?var-instance={{ $labels.instance }}"
           runbook: "[[ respond ]]basicauthguessing"
 
