@@ -47,6 +47,36 @@
   grafana:
     domain: "graph.{{ topleveldomain }}"
     user_group: GRAFANA_USER
+    plugins:
+      - elasticsearch@12.9.7
+      - grafana-advisor-app@1.1.4
+      - grafana-exploretraces-app@3.2.0
+      - grafana-lokiexplore-app@3.2.0
+      - grafana-metricsdrilldown-app@3.0.0
+      - grafana-postgresql-datasource@14.0.0
+      - grafana-pyroscope-app@3.2.0
+      - grafana-pyroscope-datasource@13.0.11
+      - influxdb@13.2.0
+      - jaeger@13.0.8
+      - loki@13.2.6
+      - marcusolsson-dynamictext-panel@6.3.1
+      - marcusolsson-json-datasource@1.4.6
+      - marcusolsson-static-datasource@6.1.1
+      - mesak-imagesave-panel@1.0.4
+      - michaeldmoore-scatter-panel@1.2.0
+      - mssql@13.1.0
+      - mysql@13.1.8
+      - opentsdb@13.0.9
+      - prometheus@13.3.2
+      - simpod-json-datasource@0.6.7
+      - speakyourcode-button-panel@0.3.2
+      - stackdriver@12.6.7
+      - tempo@13.5.1
+      - volkovlabs-form-panel@6.3.6
+      - volkovlabs-table-panel@3.6.9
+      - volkovlabs-variable-panel@5.2.0
+      - yesoreyeram-infinity-datasource@4.1.8
+      - zipkin@12.4.13
   minecraft:
     port: 25565
     domain: "minecraft.sterzl.info"
