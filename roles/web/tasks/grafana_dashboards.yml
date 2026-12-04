@@ -49,6 +49,18 @@
     # --diff would print the password.
     diff: no
     register: grafana_roborock_datasource
+  # And for the preconditioning buttons on "Vehicle - Control".
+  - name: Grafana - Write psa datasource provisioning
+    template:
+      src: grafana/provisioning/datasources/psa.yml.j2
+      dest: "{{ docker.paths.configs }}grafana/provisioning/datasources/psa.yml"
+      mode: '0600'
+      owner: '472'
+      group: '0'
+    become: yes
+    # --diff would print the password.
+    diff: no
+    register: grafana_psa_datasource
   - name: Grafana - Create dashboard folders
     file:
       path: "{{ docker.paths.configs }}grafana/provisioning/dashboards/{{ item.path }}"

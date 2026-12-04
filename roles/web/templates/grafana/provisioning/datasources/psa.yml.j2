@@ -1,0 +1,21 @@
+apiVersion: 1
+
+# The car controller (psa_car_controller) behind Traefik on the Pi, for the
+# preconditioning buttons on the "Vehicle - Control" dashboard. It logs in as
+# the service user grafana, which opens the car controller's route but not the
+# Fritz!Box's. The button panel finds it by name, so keep the name.
+datasources:
+  - name: psa
+    uid: psa
+    type: yesoreyeram-infinity-datasource
+    access: proxy
+    isDefault: false
+    editable: false
+    basicAuth: true
+    basicAuthUser: {{ vault_psa_proxy_username | to_json }}
+    jsonData:
+      auth_method: basicAuth
+      allowedHosts:
+        - {{ vault_psa_url | to_json }}
+    secureJsonData:
+      basicAuthPassword: {{ vault_psa_proxy_password | to_json }}
