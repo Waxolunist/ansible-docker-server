@@ -14,7 +14,7 @@ intended state of that policy; keep both in step.
 | 5349 | TCP + UDP | coturn | anywhere | TURN over TLS/DTLS |
 | 49152–49200 | UDP | coturn | anywhere | TURN relay range |
 | 51820 | UDP | WireGuard (`wg0`) | anywhere | Silent without a valid key; the Pi's tunnel to TimescaleDB (`wireguard.yml`) |
-| 25565 | TCP | mc-router (Minecraft) | closed | Open it only while the server is in use. mc-router forwards only `minecraft.sterzl.info`, the whitelist is enforced |
+| 25565 | TCP | mc-router (Minecraft) | anywhere | Stays open, as the IONOS panel is too cumbersome to toggle it per session. mc-router forwards only `minecraft.sterzl.info`, the whitelist is enforced |
 
 Not allowed from the internet, although something listens on all interfaces:
 
@@ -37,6 +37,6 @@ for p in 22 80 443 3478 5349 5355 5432 9641 25565; do
 done
 ```
 
-On 2026-10-23 this matched the table: 22, 80, 443, 3478 and 5349 open, the
-rest closed. UDP ports cannot be checked this way; for 51820, a recent
+On 2026-12-04 this matched the table: 22, 80, 443, 3478, 5349 and 25565
+open, the rest closed. UDP ports cannot be checked this way; for 51820, a recent
 handshake on the Pi (`sudo wg show wg0 latest-handshakes`) shows it is open.
