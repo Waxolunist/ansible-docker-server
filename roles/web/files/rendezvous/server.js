@@ -1,5 +1,5 @@
 'use strict';
-// Signalling rendezvous for Hulls & Hellfire.
+// Signalling rendezvous for a two-player phone game.
 //
 // Holds a WebRTC offer under a short spoken code until the other phone claims
 // it, then carries the answer back. That is the whole job: it never sees game
