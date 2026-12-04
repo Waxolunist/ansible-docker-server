@@ -215,6 +215,9 @@
       (grafana_roborock_datasource is defined and grafana_roborock_datasource.changed) or
       (grafana_psa_datasource is defined and grafana_psa_datasource.changed) or
       (grafana_alertmanager_datasource is defined and grafana_alertmanager_datasource.changed) or
+      (grafana_prometheus_datasource is defined and grafana_prometheus_datasource.changed) or
+      (grafana_timescale_datasource is defined and grafana_timescale_datasource.changed) or
+      (grafana_static_datasource is defined and grafana_static_datasource.changed) or
       (grafana_dashboard_provider is defined and grafana_dashboard_provider.changed)
     tags: grafana_dashboards
 
