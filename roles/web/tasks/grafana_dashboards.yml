@@ -61,6 +61,34 @@
     # --diff would print the password.
     diff: no
     register: grafana_psa_datasource
+  - name: Grafana - Write Prometheus datasource provisioning
+    template:
+      src: grafana/provisioning/datasources/prometheus.yml.j2
+      dest: "{{ docker.paths.configs }}grafana/provisioning/datasources/prometheus.yml"
+      mode: '0644'
+      owner: '472'
+      group: '0'
+    become: yes
+    register: grafana_prometheus_datasource
+  - name: Grafana - Write timescale datasource provisioning
+    template:
+      src: grafana/provisioning/datasources/timescale.yml.j2
+      dest: "{{ docker.paths.configs }}grafana/provisioning/datasources/timescale.yml"
+      mode: '0600'
+      owner: '472'
+      group: '0'
+    become: yes
+    diff: no
+    register: grafana_timescale_datasource
+  - name: Grafana - Write static datasource provisioning
+    template:
+      src: grafana/provisioning/datasources/static.yml.j2
+      dest: "{{ docker.paths.configs }}grafana/provisioning/datasources/static.yml"
+      mode: '0644'
+      owner: '472'
+      group: '0'
+    become: yes
+    register: grafana_static_datasource
   - name: Grafana - Create dashboard folders
     file:
       path: "{{ docker.paths.configs }}grafana/provisioning/dashboards/{{ item.path }}"

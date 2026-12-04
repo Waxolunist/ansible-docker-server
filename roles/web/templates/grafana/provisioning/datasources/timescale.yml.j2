@@ -1,0 +1,22 @@
+apiVersion: 1
+
+datasources:
+  - name: timescale
+    uid: c17a467f-0417-4c81-b598-1bf916d7bba7  # kept from the UI-made datasource; dashboards reference it
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: timescaledb:5432
+    user: grafana_ro
+    isDefault: false
+    editable: false
+    jsonData:
+      database: timescale_home
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true
+      maxOpenConns: 100
+      maxIdleConns: 100
+      maxIdleConnsAuto: true
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: {{ vault_timescale_grafana_ro_password | to_json }}

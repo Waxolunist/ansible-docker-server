@@ -34,11 +34,6 @@
       # Unused, but Grafana logs an error on every start when they are missing.
       - plugins
       - alerting
-  - name: Grafana - Remove datasource provisioning file (conflicts with existing DB datasource)
-    file:
-      path: "{{ docker.paths.configs }}grafana/provisioning/datasources/prometheus.yml"
-      state: absent
-    become: yes
   - name: Grafana - Write Loki datasource provisioning
     template:
       src: grafana/provisioning/datasources/loki.yml.j2
