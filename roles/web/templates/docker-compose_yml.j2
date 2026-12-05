@@ -869,10 +869,9 @@ services:
       - TZ=Europe/Vienna
       - HOME=/data/home
       - TMPDIR=/data/tmp
-    extra_hosts:
-      docker.host: {{ docker_ip_address }}
     networks:
       - prometheus
+      - update_scanner
     labels:
       - autoheal=true
       - traefik.enable=false
@@ -1331,6 +1330,11 @@ networks:
         - subnet: 172.20.0.0/24
   socket_proxy:
     internal: true
+  update_scanner:
+    name: web_update_scanner
+    ipam:
+      config:
+        - subnet: {{ update_scanner_feed.allowed_from }}
   grafana:
   prometheus:
   photoprism:

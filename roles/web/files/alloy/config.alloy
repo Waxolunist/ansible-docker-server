@@ -192,12 +192,12 @@ loki.process "journal" {
 
 		stage.regex {
 			source     = "address"
-			expression = "^(?:(?P<wireguard>10\\.8\\.0\\.)|(?P<tls_tunnel>172\\.20\\.0\\.))"
+			expression = "^(?:(?P<wireguard>10\\.8\\.0\\.)|(?P<tls_tunnel>172\\.20\\.0\\.)|(?P<scanner>172\\.20\\.2\\.))"
 		}
 
 		stage.template {
 			source   = "ssh_origin"
-			template = "{{ if .wireguard }}wireguard{{ else if .tls_tunnel }}tls-tunnel{{ else }}internet{{ end }}"
+			template = "{{ if .wireguard }}wireguard{{ else if .tls_tunnel }}tls-tunnel{{ else if .scanner }}scanner{{ else }}internet{{ end }}"
 		}
 
 		stage.labels {

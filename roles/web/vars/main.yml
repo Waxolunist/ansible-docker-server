@@ -44,7 +44,7 @@
     uid: 10001
     hosts:
       - name: VPS
-        address: docker.host
+        address: "{{ update_scanner_feed.host_address }}"
       - name: Pi
         address: 10.8.0.2
     pins: []
@@ -283,9 +283,12 @@
     pi_temperature_max_celsius: 80
     ssh_known_keys:
       - "SHA256:sYRa0kgvZ7ChrDkYVhDzIq4Dlqvpppyw1LA+piUeo68"
+      - "SHA256:xakMiblxtXgFkCMMwMNtl5AQH0+bkWA8IWoHEtLLPl4"
     ssh_expected_logins:
       - { instance: VPS, user: devops, origins: "internet|tls-tunnel|wireguard" }
       - { instance: Pi, user: csterzl, origins: "lan|wireguard" }
+      - { instance: VPS, user: scanner, origins: "scanner" }
+      - { instance: Pi, user: scanner, origins: "wireguard" }
     basic_auth_failures_max: 20
     authelia_failures_max: 5
     fridge_min_celsius: 2
