@@ -1,7 +1,7 @@
 import json
 from dataclasses import asdict
 
-from .classify import ACT_NOW, CAN_UPDATE, PINNED, SHOULD_UPDATE, STATUSES
+from .classify import ACT_NOW, CAN_UPDATE, PINNED, SEVERITY_RANK, SHOULD_UPDATE, STATUSES
 from .scan import LAYERS
 
 TITLES = {
@@ -15,6 +15,10 @@ MAX_LISTED_IDS = 5
 
 def escape(value):
     return str(value).replace("\\", "\\\\").replace("\n", " ").replace('"', '\\"')
+
+
+def priority(finding):
+    return (STATUSES.index(finding.status) + 1) * 10 + 4 - max(SEVERITY_RANK.get(finding.severity, 0), 0)
 
 
 def labels(**values):
@@ -42,7 +46,7 @@ def metrics(results, state, finished_at, duration):
                 host=f.host, layer=f.layer, target=f.target, component=f.component,
                 installed=f.installed, fixed=f.fixed, latest=f.latest, status=f.status,
                 severity=f.severity, cves=" ".join(f.vulnerabilities),
-                note=f.pin_reason or f.note,
+                note=f.pin_reason or f.note, priority=priority(f),
             ) + f" {len(f.vulnerabilities)}")
 
     family("update_unfixed_minor_vulnerabilities", "gauge", "Low or unknown severity vulnerabilities without a fix.")

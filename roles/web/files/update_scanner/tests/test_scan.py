@@ -132,6 +132,7 @@ def test_metrics_and_markdown_render(tmp_path):
     result, _ = scan(tmp_path, answers())
     text = report.metrics([result], {("Pi", "os"): 1000.0}, 2000.0, 12.3)
     assert 'update_findings{host="Pi",layer="os",status="act_now"} 1' in text
+    assert 'component="libssl3",installed="1.0",fixed="3.0.9",latest="",status="act_now",severity="HIGH",cves="CVE-1",note="",priority="11"} 1' in text
     assert 'update_scan_errors{host="Pi",layer="container"} 1' in text
     assert 'update_os_eol_days{host="Pi",release="debian 12",support="security"} 573' in text
     assert 'update_reboot_required{host="Pi"} 1' in text
