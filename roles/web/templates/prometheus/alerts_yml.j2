@@ -594,7 +594,7 @@ groups:
           ) > 0
           unless on ([[ ssh_by ]]) (
 {% for login in alerting.ssh_expected_logins %}
-            [[ 'or ' if not loop.first ]][[ ssh_logins ]]{instance="[[ login.instance ]]", ssh_user="[[ login.user ]]", ssh_method="publickey", ssh_key=~"[[ known_keys ]]", ssh_origin=~"[[ login.origins ]]"}
+            [[ 'or ' if not loop.first ]]last_over_time([[ ssh_logins ]]{instance="[[ login.instance ]]", ssh_user="[[ login.user ]]", ssh_method="publickey", ssh_key=~"[[ known_keys ]]", ssh_origin=~"[[ login.origins ]]"}[10m])
 {% endfor %}
           )
         labels:
