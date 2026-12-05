@@ -14,6 +14,26 @@
       build:
         path: "{{ docker.paths.work }}update_scanner/build"
     become: yes
+  - name: Update scanner - SBOM directory
+    file:
+      path: "{{ update_scanner_feed.sbom_dir }}"
+      state: directory
+      owner: root
+      group: root
+      mode: '0755'
+    become: yes
+  - name: Update scanner - SBOM of its own image
+    shell: >-
+      docker run --rm --user root -v /var/run/docker.sock:/var/run/docker.sock:ro
+      --entrypoint trivy {{ update_scanner_image }}
+      --quiet image --image-src docker --format cyclonedx {{ update_scanner_image }}
+      > {{ sbom }}.tmp && mv {{ sbom }}.tmp {{ sbom }}
+      && find {{ update_scanner_feed.sbom_dir }} -name 'update-scanner_*.cdx.json' ! -name '{{ sbom | basename }}' -delete
+    args:
+      creates: "{{ sbom }}"
+    vars:
+      sbom: "{{ update_scanner_feed.sbom_dir }}/{{ update_scanner_image | replace(':', '_') }}.cdx.json"
+    become: yes
   - name: Update scanner - Own the data directory
     file:
       path: "{{ docker.paths.data }}update_scanner"
