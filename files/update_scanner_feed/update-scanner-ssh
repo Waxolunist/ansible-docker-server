@@ -1,0 +1,10 @@
+#!/bin/bash
+case "${SSH_ORIGINAL_COMMAND:-}" in
+    os|packages|upgradable|containers|sboms)
+        exec sudo -n /usr/local/bin/update-scanner-feed "$SSH_ORIGINAL_COMMAND"
+        ;;
+    *)
+        echo "not allowed: ${SSH_ORIGINAL_COMMAND:-}" >&2
+        exit 1
+        ;;
+esac

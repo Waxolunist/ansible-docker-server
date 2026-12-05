@@ -6,9 +6,11 @@
         lineinfile:
           path: /etc/ssh/sshd_config
           regexp: '^AllowUsers'
-          line: "AllowUsers devops"
+          line: "AllowUsers devops scanner@{{ update_scanner_feed.allowed_from }}"
           state: present
           backup: yes
+          validate: /usr/sbin/sshd -t -f %s
+        notify: restart sshd
 
       - name: Harden SSH - ClientAliveInterval
         lineinfile:
@@ -374,6 +376,55 @@
             APT::Periodic::Unattended-Upgrade "1";
             APT::Periodic::AutocleanInterval "7";
           mode: "0644"
+
+
+      - name: Update scanner feed - User
+        user:
+          name: scanner
+          system: yes
+          shell: /bin/bash
+          home: /var/lib/update-scanner
+          create_home: yes
+          password: "!"
+
+      - name: Update scanner feed - Scripts
+        template:
+          src: "files/update_scanner_feed/{{ item.src }}"
+          dest: "/usr/local/bin/{{ item.dest }}"
+          owner: root
+          group: root
+          mode: "0755"
+        loop:
+          - { src: update-scanner-feed.j2, dest: update-scanner-feed }
+          - { src: update-scanner-ssh, dest: update-scanner-ssh }
+
+      - name: Update scanner feed - Allow exactly the feed commands as root
+        copy:
+          dest: /etc/sudoers.d/update-scanner
+          content: |
+            scanner ALL=(root) NOPASSWD: {% for word in ['os', 'packages', 'upgradable', 'containers', 'sboms'] %}/usr/local/bin/update-scanner-feed {{ word }}{{ ', ' if not loop.last }}{% endfor %}
+
+          owner: root
+          group: root
+          mode: "0440"
+          validate: /usr/sbin/visudo -cf %s
+
+      - name: Update scanner feed - SSH directory
+        file:
+          path: /var/lib/update-scanner/.ssh
+          state: directory
+          owner: scanner
+          group: scanner
+          mode: "0700"
+
+      - name: Update scanner feed - Restricted key
+        copy:
+          dest: /var/lib/update-scanner/.ssh/authorized_keys
+          content: |
+            command="/usr/local/bin/update-scanner-ssh",from="{{ update_scanner_feed.allowed_from }}",restrict {{ update_scanner_feed.public_key }}
+          owner: scanner
+          group: scanner
+          mode: "0600"
 
     handlers:
       - name: restart sshd

@@ -8,3 +8,8 @@
       - name: pi
         address: 10.8.0.2
         public_key: "{{ vault_wireguard_pi_public_key }}"
+  update_scanner_feed:
+    public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICGicbyBLwxVLYO9Ui4zNCev9Yr1McG2X1olbWwA4bpF update-scanner"
+    allowed_from: 172.20.2.0/24
+    host_address: 172.20.2.1
+    sbom_dir: /var/lib/update-scanner/sbom

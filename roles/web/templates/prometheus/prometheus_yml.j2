@@ -128,6 +128,11 @@ scrape_configs:
     static_configs:
       - targets: ['sql-exporter:{{ sql_exporter.port }}']
 
+  - job_name: 'update_scanner'
+    scrape_interval: 1m
+    static_configs:
+      - targets: ['update-scanner:{{ update_scanner.port }}']
+
   - job_name: 'roborock'
     static_configs:
       - targets: ['{{ alerting.roborock_target }}']

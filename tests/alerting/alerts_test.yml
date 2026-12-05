@@ -1066,3 +1066,83 @@ tests:
               description: "The Miele Washing machine has signalled a failure for 5 minutes. The Miele app shows the fault code."
               dashboard: "https://graph.v-collaborate.com/d/vacuum-control"
               runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#appliancefailure"
+
+  - name: VulnerabilityActionRequired fires per image, critical when a fixed critical vulnerability is among the findings
+    interval: 5m
+    input_series:
+      - series: 'update_finding{job="update_scanner",host="Pi",layer="library",target="local_app:abc1234",component="example-http",status="act_now",severity="HIGH"}'
+        values: '3x6'
+      - series: 'update_finding{job="update_scanner",host="Pi",layer="container",target="local_app:abc1234",component="libexample1",status="act_now",severity="CRITICAL"}'
+        values: '3x6'
+      - series: 'update_finding{job="update_scanner",host="VPS",layer="container",target="example/proxy:v2.4.0",component="libexample3",status="act_now",severity="HIGH"}'
+        values: '12x6'
+      - series: 'update_finding{job="update_scanner",host="VPS",layer="container",target="example/dashboard:1.0.0",component="libexample2",status="should_update",severity="CRITICAL"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: VulnerabilityActionRequired
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: VulnerabilityActionRequired
+        exp_alerts:
+          - exp_labels: {severity: critical, area: security, host: Pi, target: "local_app:abc1234"}
+            exp_annotations:
+              summary: "Fixed critical vulnerabilities in local_app:abc1234 on Pi"
+              description: "1 components of local_app:abc1234 on Pi have critical vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=Pi&var-target=local_app:abc1234&var-status=act_now"
+              runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#vulnerabilityactionrequired"
+          - exp_labels: {severity: warning, area: security, host: VPS, target: "example/proxy:v2.4.0"}
+            exp_annotations:
+              summary: "Fixed high vulnerabilities in example/proxy:v2.4.0 on VPS"
+              description: "1 components of example/proxy:v2.4.0 on VPS have high vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=VPS&var-target=example/proxy:v2.4.0&var-status=act_now"
+              runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#vulnerabilityactionrequired"
+
+  - name: OsSecuritySupportEnding fires under 90 days, UpdateScanStale after 50 hours, UpdateScanErrors after two scans
+    interval: 5m
+    input_series:
+      - series: 'update_os_eol_days{job="update_scanner",host="Pi",release="debian 12",support="security"}'
+        values: '91x23 89x30'
+      - series: 'update_os_eol_days{job="update_scanner",host="Pi",release="debian 12",support="regular"}'
+        values: '-147x50'
+      - series: 'update_scan_last_success_timestamp_seconds{job="update_scanner",host="VPS",layer="os"}'
+        values: '0x700'
+      - series: 'update_scan_errors{job="update_scanner",host="Pi",layer="container"}'
+        values: '1x400'
+    alert_rule_test:
+      - eval_time: 2h30m
+        alertname: OsSecuritySupportEnding
+        exp_alerts: []
+      - eval_time: 3h10m
+        alertname: OsSecuritySupportEnding
+        exp_alerts:
+          - exp_labels: {severity: warning, area: security, job: update_scanner, host: Pi, release: "debian 12", support: security}
+            exp_annotations:
+              summary: "debian 12 on Pi loses security support in 89 days"
+              description: "After that date Debian publishes no security updates for debian 12. Plan the upgrade to the next release."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=Pi"
+              runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#ossecuritysupportending"
+      - eval_time: 50h
+        alertname: UpdateScanStale
+        exp_alerts: []
+      - eval_time: 52h
+        alertname: UpdateScanStale
+        exp_alerts:
+          - exp_labels: {severity: warning, area: security, job: update_scanner, host: VPS, layer: os}
+            exp_annotations:
+              summary: "No update scan of os on VPS for 2d 4h 0m 0s"
+              description: "The update scanner could not scan os on VPS, so new vulnerabilities there go unnoticed. Its log has the reason."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=VPS"
+              runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#updatescanstale"
+      - eval_time: 24h
+        alertname: UpdateScanErrors
+        exp_alerts: []
+      - eval_time: 26h
+        alertname: UpdateScanErrors
+        exp_alerts:
+          - exp_labels: {severity: warning, area: security, job: update_scanner, host: Pi, layer: container}
+            exp_annotations:
+              summary: "Update scan errors for container on Pi"
+              description: "Two daily scans in a row had 1 errors for container on Pi, for example an image without an SBOM. Those parts are not scanned."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=Pi"
+              runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#updatescanerrors"

@@ -1,0 +1,43 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C
+
+case "${1:-}" in
+    os)
+        cat /etc/os-release
+        echo "KERNEL=$(uname -r)"
+        echo "ARCH=$(uname -m)"
+        if [ -e /run/reboot-required ] || [ ! -d "/lib/modules/$(uname -r)" ]; then
+            echo "REBOOT_REQUIRED=1"
+        else
+            echo "REBOOT_REQUIRED=0"
+        fi
+        ;;
+    packages)
+        cat /var/lib/dpkg/status
+        ;;
+    upgradable)
+        apt list --upgradable 2>/dev/null
+        ;;
+    containers)
+{% raw %}
+        host_platform="linux/$(dpkg --print-architecture)"
+        docker ps -q | xargs -r docker inspect --format '{{.Name}}	{{.Config.Image}}	{{.Image}}' \
+            | while IFS=$'\t' read -r name image id; do
+                digests="$(docker image inspect --format '{{join .RepoDigests ","}}' "$id")"
+                platform="$(docker image inspect --format '{{.Os}}/{{.Architecture}}{{with .Variant}}/{{.}}{{end}}' "$id")"
+                [ "$platform" = "/" ] && platform="$host_platform"
+                printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$image" "$id" "$digests" "$platform"
+            done
+{% endraw %}
+        ;;
+    sboms)
+        if [ -d "{{ update_scanner_feed.sbom_dir }}" ]; then
+            tar -C "{{ update_scanner_feed.sbom_dir }}" -cf - --exclude='*.tmp' .
+        fi
+        ;;
+    *)
+        echo "unknown feed: ${1:-}" >&2
+        exit 2
+        ;;
+esac
