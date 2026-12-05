@@ -47,7 +47,9 @@
         address: "{{ update_scanner_feed.host_address }}"
       - name: Pi
         address: 10.8.0.2
-    pins: []
+    pins:
+      - { target: "mariadb:*", component: stdlib, until: "2027-03-31", reason: "gosu in every official image is built with Go 1.24.6; it only drops privileges at start" }
+      - { target: "mariadb:*", component: golang.org/x/sys, until: "2027-03-31", reason: "gosu in every official image; it only drops privileges at start" }
   authelia:
     image: authelia/authelia:4.39.28
     domain: "auth.{{ topleveldomain }}"

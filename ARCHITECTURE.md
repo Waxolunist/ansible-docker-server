@@ -189,7 +189,7 @@ All 25 services are defined in the [`docker-compose_yml.j2`](roles/web/templates
 | 13 | `loki` | `grafana/loki:3.7.11` | Log aggregation and storage; receives the Pi's logs on `10.8.0.1:3100` | — | `grafana`, `prometheus` | `10.8.0.1:3100` (WireGuard only) |
 | 14 | `alloy` | `grafana/alloy:v1.22.0` | Log shipper: every container's output (via socket-proxy) and the systemd journal | — | `grafana`, `socket_proxy` | — |
 | 15 | `postgres-exporter` | `prometheuscommunity/postgres-exporter:v0.21.1` | Exposes `pg_stat_activity` as Prometheus metrics | — | `grafana`, `prometheus` | — |
-| 16 | `photoprism-mariadb` | `mariadb:10.11.19` | PhotoPrism MariaDB database | — | `photoprism` | — |
+| 16 | `photoprism-mariadb` | `mariadb:10.11.20-noble` | PhotoPrism MariaDB database | — | `photoprism` | — |
 | 17 | `photoprism` | `photoprism/photoprism:261029` | AI-powered photo management | — | `proxy`, `photoprism` | `photos.v-collaborate.com` |
 | 18 | `conduit` | `matrixconduit/matrix-conduit:v0.10.17` | Matrix homeserver | — | `proxy` | `matrix.v-collaborate.com` |
 | 19 | `picoclaw` | `sipeed/picoclaw:v0.3.1-launcher` | AI assistant | — | `picoclaw_ui` | `picoclaw.v-collaborate.com` |
