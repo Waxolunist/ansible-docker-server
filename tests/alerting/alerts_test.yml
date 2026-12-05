@@ -945,6 +945,22 @@ tests:
               dashboard: "https://graph.v-collaborate.com/d/logs?var-host=Pi&var-source=journal&var-unit=ssh.service&var-search=Accepted"
               runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#sshloginunexpected"
 
+  - name: SshLoginUnexpected ignores an expected login while Alloy restarts and its counter starts again
+    interval: 1m
+    input_series:
+      - series: 'loki_process_custom_ssh_logins_total{job="alloy",instance="VPS",ssh_user="devops",ssh_method="publickey",ssh_key="SHA256:sYRa0kgvZ7ChrDkYVhDzIq4Dlqvpppyw1LA+piUeo68",ssh_origin="internet"}'
+        values: '207 208 208 209 stale stale stale 2 2 5 5 5 5 5 5 5 5 5 5 5'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: SshLoginUnexpected
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: SshLoginUnexpected
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: SshLoginUnexpected
+        exp_alerts: []
+
   - name: Fail2banNotRunning fires after 10 minutes inactive, and its metric missing on a host fires MetricMissing
     interval: 1m
     input_series:
