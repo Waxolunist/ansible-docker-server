@@ -1,0 +1,10 @@
+{{ {
+  "port": update_scanner.port,
+  "run_at": update_scanner.run_at,
+  "work_dir": "/data",
+  "cache_dir": "/data/trivy",
+  "key_file": "/run/secrets/update_scanner_ssh_key",
+  "known_hosts": "/data/known_hosts",
+  "hosts": update_scanner.hosts,
+  "pins": update_scanner.pins
+} | to_nice_json(indent=2) }}

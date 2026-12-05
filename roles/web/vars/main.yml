@@ -22,6 +22,7 @@
     - alertmanager
     - matrix_receiver
     - sql_exporter
+    - update_scanner
   conduit:
     domain: "matrix.{{ topleveldomain }}"
     port: 6167
@@ -37,6 +38,16 @@
     port: 12345
   sql_exporter:
     port: 9399
+  update_scanner:
+    port: 9108
+    run_at: "04:30"
+    uid: 10001
+    hosts:
+      - name: VPS
+        address: docker.host
+      - name: Pi
+        address: 10.8.0.2
+    pins: []
   authelia:
     image: authelia/authelia:4.39.28
     domain: "auth.{{ topleveldomain }}"

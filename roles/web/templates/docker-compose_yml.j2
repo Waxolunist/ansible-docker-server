@@ -848,6 +848,42 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  update-scanner:
+    image: {{ update_scanner_image }}
+    container_name: web_update-scanner
+    read_only: true
+    mem_limit: 1536M
+    cpus: 1.0
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    expose:
+      - {{ update_scanner.port }}
+    volumes:
+      - "{{ docker.paths.configs }}update_scanner/config.json:/config/config.json:ro"
+      - "{{ docker.paths.data }}update_scanner:/data"
+    secrets:
+      - update_scanner_ssh_key
+    environment:
+      - TZ=Europe/Vienna
+      - HOME=/data/home
+      - TMPDIR=/data/tmp
+    extra_hosts:
+      docker.host: {{ docker_ip_address }}
+    networks:
+      - prometheus
+    labels:
+      - autoheal=true
+      - traefik.enable=false
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:{{ update_scanner.port }}/healthz', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
   photoprism-mariadb:
     image: mariadb:10.11.19
     container_name: photoprism-mariadb
@@ -1339,3 +1375,5 @@ secrets:
     file: "{{ docker_base_path }}/secrets/timescale_grafana_ro_password"
   matrix_receiver_password:
     file: "{{ docker_base_path }}/secrets/matrix_receiver_password"
+  update_scanner_ssh_key:
+    file: "{{ docker_base_path }}/secrets/update_scanner_ssh_key"

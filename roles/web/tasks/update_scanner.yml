@@ -1,0 +1,45 @@
+---
+  - name: Update scanner - Image tag from the last commit of its sources
+    set_fact:
+      update_scanner_image: "update-scanner:{{ lookup('pipe', 'git -C ' ~ role_path ~ ' log -1 --format=%h -- files/update_scanner') | default('dev', true) }}"
+  - name: Update scanner - Copy the build context
+    copy:
+      src: update_scanner/
+      dest: "{{ docker.paths.work }}update_scanner/build/"
+      mode: preserve
+  - name: Update scanner - Build the image
+    community.docker.docker_image:
+      name: "{{ update_scanner_image }}"
+      source: build
+      build:
+        path: "{{ docker.paths.work }}update_scanner/build"
+    become: yes
+  - name: Update scanner - Own the data directory
+    file:
+      path: "{{ docker.paths.data }}update_scanner"
+      state: directory
+      owner: "{{ update_scanner.uid }}"
+      group: "{{ update_scanner.uid }}"
+      mode: '0700'
+    become: yes
+  - name: Update scanner - Write the SSH key
+    copy:
+      content: "{{ vault_update_scanner_ssh_private_key | trim }}\n"
+      dest: "{{ docker_base_path }}/secrets/update_scanner_ssh_key"
+      mode: '0400'
+      owner: "{{ update_scanner.uid }}"
+      group: "{{ update_scanner.uid }}"
+    become: yes
+    diff: no
+  - name: Update scanner - Write configuration
+    template:
+      src: update_scanner/config_json.j2
+      dest: "{{ docker.paths.configs }}update_scanner/config.json"
+      mode: '0644'
+    register: update_scanner_config
+  - name: Update scanner - Restart when its configuration changed
+    command: docker restart web_update-scanner
+    become: yes
+    register: update_scanner_restart
+    failed_when: update_scanner_restart.rc != 0 and 'No such container' not in update_scanner_restart.stderr
+    when: update_scanner_config.changed
