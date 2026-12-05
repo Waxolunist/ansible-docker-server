@@ -2,6 +2,7 @@ import re
 import subprocess
 
 NUMBER = re.compile(r"\d+")
+DATE_DIGITS = 6
 
 
 def split_ref(ref):
@@ -20,7 +21,8 @@ def tag_pattern(tag):
     pieces, position = [], 0
     for match in NUMBER.finditer(tag):
         pieces.append(re.escape(tag[position:match.start()]))
-        pieces.append(r"(\d+)")
+        digits = len(match.group())
+        pieces.append(rf"(\d{{{digits}}})" if digits >= DATE_DIGITS else r"(\d+)")
         position = match.end()
     pieces.append(re.escape(tag[position:]))
     return re.compile("^" + "".join(pieces) + "$")

@@ -61,6 +61,12 @@ def test_newer_tag_keeps_the_tag_shape():
     assert tags.newer_tag("v2.5.0", available) is None
     assert tags.newer_tag("lts", available) is None
     assert tags.newer_tag("4.1.0-ls10", ["4.1.0-ls11", "4.2.0-ls12", "4.2.0"]) == "4.2.0-ls12"
+    assert tags.newer_tag("v2.9.0", ["v2.10.0"]) == "v2.10.0"
+
+
+def test_newer_tag_keeps_the_width_of_date_tags():
+    assert tags.newer_tag("261029", ["20220121", "261007", "261112"]) == "261112"
+    assert tags.newer_tag("261029", ["20220121", "260919"]) is None
     assert tags.is_major_jump("db1.2-ext3.4.5", "db2.0-ext3.5.0")
     assert not tags.is_major_jump("v2.4.0", "v2.5.0")
 
