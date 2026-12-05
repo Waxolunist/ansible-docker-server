@@ -1070,13 +1070,13 @@ tests:
   - name: VulnerabilityActionRequired fires per image, critical when a fixed critical vulnerability is among the findings
     interval: 5m
     input_series:
-      - series: 'update_finding{job="update_scanner",host="Pi",layer="library",target="home_data_collector:9e5406e",component="urllib3",status="act_now",severity="HIGH"}'
+      - series: 'update_finding{job="update_scanner",host="Pi",layer="library",target="local_app:abc1234",component="example-http",status="act_now",severity="HIGH"}'
         values: '3x6'
-      - series: 'update_finding{job="update_scanner",host="Pi",layer="container",target="home_data_collector:9e5406e",component="zlib1g",status="act_now",severity="CRITICAL"}'
+      - series: 'update_finding{job="update_scanner",host="Pi",layer="container",target="local_app:abc1234",component="libexample1",status="act_now",severity="CRITICAL"}'
         values: '3x6'
-      - series: 'update_finding{job="update_scanner",host="VPS",layer="container",target="traefik:v3.7.20",component="libssl3",status="act_now",severity="HIGH"}'
+      - series: 'update_finding{job="update_scanner",host="VPS",layer="container",target="example/proxy:v2.4.0",component="libexample3",status="act_now",severity="HIGH"}'
         values: '12x6'
-      - series: 'update_finding{job="update_scanner",host="VPS",layer="container",target="grafana/grafana:13.2.7",component="libexpat",status="should_update",severity="CRITICAL"}'
+      - series: 'update_finding{job="update_scanner",host="VPS",layer="container",target="example/dashboard:1.0.0",component="libexample2",status="should_update",severity="CRITICAL"}'
         values: '1x6'
     alert_rule_test:
       - eval_time: 5m
@@ -1085,17 +1085,17 @@ tests:
       - eval_time: 15m
         alertname: VulnerabilityActionRequired
         exp_alerts:
-          - exp_labels: {severity: critical, area: security, host: Pi, target: "home_data_collector:9e5406e"}
+          - exp_labels: {severity: critical, area: security, host: Pi, target: "local_app:abc1234"}
             exp_annotations:
-              summary: "Fixed critical vulnerabilities in home_data_collector:9e5406e on Pi"
-              description: "1 components of home_data_collector:9e5406e on Pi have critical vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
-              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=Pi&var-target=home_data_collector:9e5406e&var-status=act_now"
+              summary: "Fixed critical vulnerabilities in local_app:abc1234 on Pi"
+              description: "1 components of local_app:abc1234 on Pi have critical vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=Pi&var-target=local_app:abc1234&var-status=act_now"
               runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#vulnerabilityactionrequired"
-          - exp_labels: {severity: warning, area: security, host: VPS, target: "traefik:v3.7.20"}
+          - exp_labels: {severity: warning, area: security, host: VPS, target: "example/proxy:v2.4.0"}
             exp_annotations:
-              summary: "Fixed high vulnerabilities in traefik:v3.7.20 on VPS"
-              description: "1 components of traefik:v3.7.20 on VPS have high vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
-              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=VPS&var-target=traefik:v3.7.20&var-status=act_now"
+              summary: "Fixed high vulnerabilities in example/proxy:v2.4.0 on VPS"
+              description: "1 components of example/proxy:v2.4.0 on VPS have high vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
+              dashboard: "https://graph.v-collaborate.com/d/updates?var-host=VPS&var-target=example/proxy:v2.4.0&var-status=act_now"
               runbook: "https://github.com/Waxolunist/home_docs/blob/main/how-to/respond-to-alerts.md#vulnerabilityactionrequired"
 
   - name: OsSecuritySupportEnding fires under 90 days, UpdateScanStale after 50 hours, UpdateScanErrors after two scans

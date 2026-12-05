@@ -47,8 +47,8 @@ def test_unfixed_minor_count():
 
 
 def test_pins_apply_until_their_review_date():
-    finding = Finding("Pi", "container", "psa-car-controller:v3.7.10-local", "cryptography", "44.0.0", ACT_NOW)
-    pins = [{"target": "psa-car-controller:*", "component": "cryptography", "until": "2027-01-31", "reason": "upstream pin"}]
+    finding = Finding("Pi", "container", "local-tool:v1.0.0-local", "example-lib", "44.0.0", ACT_NOW)
+    pins = [{"target": "local-tool:*", "component": "example-lib", "until": "2027-01-31", "reason": "upstream pin"}]
     assert classify.apply_pins([finding], pins, date(2027, 1, 31))[0].status == PINNED
     assert classify.apply_pins([finding], pins, date(2027, 2, 1))[0].status == ACT_NOW
     assert classify.apply_pins([finding], [{"host": "VPS", "until": "2099-01-01", "reason": "x"}], date(2027, 1, 1))[0].status == ACT_NOW
