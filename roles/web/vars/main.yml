@@ -272,6 +272,7 @@
       - alertmanager
       - matrix_receiver
       - sql_exporter
+      - update_scanner
       - roborock
       - alloy
       - loki
@@ -290,6 +291,8 @@
       - { instance: VPS, user: scanner, origins: "scanner" }
       - { instance: Pi, user: scanner, origins: "wireguard" }
     basic_auth_failures_max: 20
+    os_security_support_min_days: 90
+    update_scan_stale_after_hours: 50
     authelia_failures_max: 5
     fridge_min_celsius: 2
     fridge_max_celsius: 7

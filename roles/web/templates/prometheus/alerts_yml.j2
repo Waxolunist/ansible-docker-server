@@ -4,6 +4,7 @@
 {% set traefik_tls_page = dash ~ 'traefik?var-instance=' ~ '{{ $labels.instance }}' ~ '&dtab=TLS' %}
 {% set runbook = alerting.runbook_url ~ '/' %}
 {% set respond = runbook ~ 'respond-to-alerts.md#' %}
+{% set updates_page = dash ~ 'updates' %}
 groups:
   - name: alerting
     interval: 1m
@@ -653,3 +654,56 @@ groups:
           description: "{{ $value | printf \"%.0f\" }} Authelia logins failed in 15 minutes. fail2ban bans an address after 5 failures in 10 minutes."
           dashboard: "[[ dash ]]bgWWT5hGz"
           runbook: "[[ respond ]]authelialoginfailures"
+
+  - name: update_alerts
+    interval: 5m
+    rules:
+{% for level, severity in [('critical', 'CRITICAL'), ('warning', 'HIGH')] %}
+      - alert: VulnerabilityActionRequired
+        expr: count by (host, target) (update_finding{status="act_now", severity="[[ severity ]]"})[[ ' unless on (host, target) count by (host, target) (update_finding{status="act_now", severity="CRITICAL"})' if severity == 'HIGH' ]]
+        for: 10m
+        labels:
+          severity: [[ level ]]
+          area: security
+        annotations:
+          summary: "Fixed [[ severity | lower ]] vulnerabilities in {{ $labels.target }} on {{ $labels.host }}"
+          description: "{{ $value | printf \"%.0f\" }} components of {{ $labels.target }} on {{ $labels.host }} have [[ severity | lower ]] vulnerabilities that a newer version fixes. Update the package or the image, or rebuild it if it is built locally."
+          dashboard: "[[ updates_page ]]?var-host={{ $labels.host }}&var-target={{ $labels.target }}&var-status=act_now"
+          runbook: "[[ respond ]]vulnerabilityactionrequired"
+
+{% endfor %}
+      - alert: OsSecuritySupportEnding
+        expr: update_os_eol_days{support="security"} < [[ alerting.os_security_support_min_days ]]
+        for: 1h
+        labels:
+          severity: warning
+          area: security
+        annotations:
+          summary: "{{ $labels.release }} on {{ $labels.host }} loses security support in {{ $value | printf \"%.0f\" }} days"
+          description: "After that date Debian publishes no security updates for {{ $labels.release }}. Plan the upgrade to the next release."
+          dashboard: "[[ updates_page ]]?var-host={{ $labels.host }}"
+          runbook: "[[ respond ]]ossecuritysupportending"
+
+      - alert: UpdateScanStale
+        expr: time() - update_scan_last_success_timestamp_seconds > [[ alerting.update_scan_stale_after_hours ]] * 3600
+        for: 1h
+        labels:
+          severity: warning
+          area: security
+        annotations:
+          summary: "No update scan of {{ $labels.layer }} on {{ $labels.host }} for {{ $value | humanizeDuration }}"
+          description: "The update scanner could not scan {{ $labels.layer }} on {{ $labels.host }}, so new vulnerabilities there go unnoticed. Its log has the reason."
+          dashboard: "[[ updates_page ]]?var-host={{ $labels.host }}"
+          runbook: "[[ respond ]]updatescanstale"
+
+      - alert: UpdateScanErrors
+        expr: update_scan_errors > 0
+        for: 25h
+        labels:
+          severity: warning
+          area: security
+        annotations:
+          summary: "Update scan errors for {{ $labels.layer }} on {{ $labels.host }}"
+          description: "Two daily scans in a row had {{ $value | printf \"%.0f\" }} errors for {{ $labels.layer }} on {{ $labels.host }}, for example an image without an SBOM. Those parts are not scanned."
+          dashboard: "[[ updates_page ]]?var-host={{ $labels.host }}"
+          runbook: "[[ respond ]]updatescanerrors"

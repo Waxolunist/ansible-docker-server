@@ -41,7 +41,7 @@ def metrics(results, state, finished_at, duration):
             lines.append("update_finding" + labels(
                 host=f.host, layer=f.layer, target=f.target, component=f.component,
                 installed=f.installed, fixed=f.fixed, latest=f.latest, status=f.status,
-                severity=f.severity, cves=" ".join(f.vulnerabilities[:MAX_LISTED_IDS]),
+                severity=f.severity, cves=" ".join(f.vulnerabilities),
                 note=f.pin_reason or f.note,
             ) + f" {len(f.vulnerabilities)}")
 
